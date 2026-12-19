@@ -1,0 +1,49 @@
+
+name: Boxeo Libre iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Ver versión de Flutter
+        run: flutter --version
+
+      - name: Crear estructura iOS de Flutter
+        run: flutter create . --platforms=ios
+
+      - name: Configurar permisos de cámara
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string Boxeo Libre necesita la cámara para reconocer tus movimientos de boxeo." ios/Runner/Info.plist || /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription Boxeo Libre necesita la cámara para reconocer tus movimientos de boxeo." ios/Runner/Info.plist
+
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string La aplicación no graba audio, pero el permiso puede ser requerido por los plugins de cámara." ios/Runner/Info.plist || /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription La aplicación no graba audio, pero el permiso puede ser requerido por los plugins de cámara." ios/Runner/Info.plist
+
+      - name: Preparar dependencias
+        run: flutter pub get
+
+      - name: Analizar código
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Compilar iOS
+        run: flutter build ios --release --no-codesign
+
+      - name: Guardar aplicación compilada
+        uses: actions/upload-artifact@v4
+        with:
+          name: Boxeo-Libre-iPhone
+          path: build/ios/iphoneos/Runner.app
+          if-no-files-found: error
